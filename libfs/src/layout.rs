@@ -29,8 +29,16 @@ pub struct Superblock {
     pub inode_table_block: u64,
     pub journal_start_block: u64,
     pub data_start_block: u64,
-    pub _padding: [u8; 3996],
+    //Fields are 2 x u32 + 9 x u64 = 80 bytes (no hidden padding: the two u32s
+    //fill the first 8 bytes, so every u64 is already 8-aligned). 80 + 4016 = 4096.
+    //With 3996 the struct was 4076 bytes, rounded up to 4080 by repr(C)
+    //tail padding, so it was 16 bytes short of a block.
+    pub _padding: [u8; 4016],
 }
+
+//The superblock fills block 0 exactly. If a field is added or the padding
+//drifts, refuse to compile.
+const _: () = assert!(std::mem::size_of::<Superblock>() == BLOCK_SIZE as usize);
 
 //Inode Table Struct
 #[repr(C)]
